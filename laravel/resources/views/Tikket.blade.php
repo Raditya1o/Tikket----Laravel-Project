@@ -559,6 +559,34 @@
       border-color: #FECACA;
     }
 
+    .btn-edit {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 28px;
+      padding: 0 0.7rem;
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .btn-edit:hover {
+      color: var(--accent-gold-hover);
+      background-color: var(--accent-gold-tint);
+      border-color: var(--accent-gold);
+    }
+
+    .btn-edit:focus-visible {
+      outline: 2px solid var(--accent-gold);
+      outline-offset: 2px;
+    }
+
     .ticket-body {
       display: flex;
       justify-content: space-between;
@@ -766,29 +794,40 @@
     </header>
 
     <!-- KONTEN UTAMA: 2 KOLOM (PEMESANAN & DAFTAR PESANAN) -->
+     @php 
+          
+          $isEdit = isset($tiketDetail);
+           $selectedCategoryId = old(
+            'category_id',
+            $isEdit ? $tiketDetail->category_id : $categories->first()?->id
+        );
+        @endphp
     <main class="main-grid">
       
       <!-- KOLOM KIRI: FORMULIR PEMESANAN TIKET -->
       <section class="panel" aria-labelledby="form-heading">
         <div class="panel-header">
-          <h2 id="form-heading" class="panel-title">Pemesanan Tiket</h2>
+          <h2 id="form-heading" class="panel-title">{{ $isEdit ? "Edit Pemesanan" : "Pemesanan Tiket" }}</h2>
           <span class="panel-step">Formulir Reservasi</span>
         </div>
         
         <!--- FORMULIR PEMESANAN --->
-
-        <form id="bookingForm" method="post" action="{{ route('tiket.store') }}" novalidate>
+       
+        <form id="bookingForm" method="post" action="{{ $isEdit ? route('tiket.update', $tiketDetail->id) : route('tiket.store') }}" novalidate>
           <!-- Nama Lengkap -->
           @csrf
+          @if ($isEdit)
+            @method('put')
+          @endif
           <div class="form-group">
             <label for="customerName">Nama Lengkap Pemesan</label>
-            <input type="text" id="customerName" name="customer_name" placeholder="Contoh: Nadira Kusuma" required autocomplete="name">
+            <input type="text" id="customerName" name="customer_name" placeholder="Contoh: Nadira Kusuma" required autocomplete="name" value="{{ old('customer_name', $isEdit ? $tiketDetail->customer_name : '') }}">
           </div>
 
           <!-- Email -->
           <div class="form-group">
             <label for="customerEmail">Alamat Email (Pengiriman E-Ticket)</label>
-            <input type="email" id="customerEmail" name="customer_email" placeholder="nadira@domain.com" required autocomplete="email">
+            <input type="email" id="customerEmail" name="customer_email" placeholder="nadira@domain.com" required autocomplete="email" value="{{ old('customer_email', $isEdit ? $tiketDetail->customer_email : '') }}">
           </div>
 
           <!-- Pilihan Kategori Tiket -->
@@ -799,7 +838,7 @@
 
               @foreach ($categories as $category)
               <label class="tier-card active">
-                <input type="radio" name="category_id" value="{{ $category->id }}" data-price="{{ $category->price }}" checked>
+                <input type="radio" name="category_id"  value="{{ $category->id }}" @checked((string) $selectedCategoryId === (string) $category->id)>
                 <div class="tier-info">
                   <span class="tier-name">{{ $category->name }}</span>
                   <span class="tier-desc">{{ $category->description }}</span>
@@ -814,39 +853,19 @@
           <div class="form-row">
             <div class="form-group">
               <label for="eventDate">Tanggal Pertunjukan</label>
-              <input type="date" id="eventDate" name="event_date" value="2026-12-28" required>
+              <input type="date" id="eventDate" name="event_date" value="{{ old('event_date', $isEdit ? $tiketDetail->event_date : '2026-12-28') }}" required>
             </div>
 
             <div class="form-group">
-              <label>Jumlah Tiket</label>
-              <div class="qty-control">
-                <button type="button" class="qty-btn" id="qtyMinus" aria-label="Kurangi jumlah tiket">−</button>
-                <span class="qty-value" id="qtyDisplay">1</span>
-                <input type="hidden" name="quantity" id="quantity" value="1">
-                <button type="button" class="qty-btn" id="qtyPlus" aria-label="Tambah jumlah tiket">+</button>
-              </div>
+              <label for="quantity">Jumlah Tiket</label>
+              <input type="number" id="quantity" name="quantity" value="{{ old('quantity', $isEdit ? $tiketDetail->quantity : '1') }}" min="1" max="10" required>
             </div>
           </div>
 
-          <!-- Ringkasan Kalkulasi Harga Otomatis -->
-          <div class="summary-box">
-            <div class="summary-row">
-              <span id="summaryDetail">1 × Reguler Pass</span>
-              <span id="summarySubtotal">Rp 350.000</span>
-            </div>
-            <div class="summary-row">
-              <span>Biaya Layanan &amp; E-Pass</span>
-              <span>Gratis</span>
-            </div>
-            <div class="summary-total">
-              <span class="summary-total-label">Total Pembayaran</span>
-              <span class="summary-total-amount" id="summaryTotal">Rp 350.000</span>
-            </div>
-          </div>
 
           <!-- Tombol Submit -->
           <button type="submit" class="btn-submit">
-            <span>Pesan Tiket Sekarang</span>
+            <span>{{ $isEdit ? "Update Pemesanan" : "Pesan Tiket Sekarang" }}</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <line x1="5" y1="12" x2="19" y2="12"></line>
               <polyline points="12 5 19 12 12 19"></polyline>
@@ -899,6 +918,7 @@
                   <span class="status-dot"></span>
                   {{ $item->status }}
                 </span>
+                <a href="{{ route('tiket.edit', $item->id) }}" class="btn-edit">Edit</a>
                 <button type="button" class="btn-delete" data-id="AUR-8942" title="Batalkan / Hapus Pesanan" aria-label="Hapus pesanan Aristha Wijaya">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="3 6 5 6 21 6"></polyline>

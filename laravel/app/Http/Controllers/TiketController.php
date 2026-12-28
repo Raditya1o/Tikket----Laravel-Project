@@ -48,8 +48,8 @@ class TiketController extends Controller
         'total_price' => $category->price * $validated['quantity'],
     ]));
 
-
-        return redirect()->route('tiket.index') -> width('success', 'Tiket berhasil dipesan!');
+    
+        return redirect()->route('tiket.index') -> with('success', 'Tiket berhasil dipesan!');
     }
 
     /**
@@ -65,7 +65,10 @@ class TiketController extends Controller
      */
     public function edit(string $id)
     {
-        //
+        $tiket = tiket::all();
+        $tiketDetail = tiket::findOrFail($id);
+        $categories = categories::all();
+        return view('Tikket', compact('tiket', 'categories', 'tiketDetail'));
     }
 
     /**
@@ -73,7 +76,23 @@ class TiketController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        //
+         $validated = $request->validate([
+            'customer_name' => 'required|string|max:255',
+            'customer_email' => 'required|email|max:255',
+            'category_id' => 'required|integer',
+            'event_date' => 'required|date',
+            'quantity' => 'required|integer|min:1'
+            ]);        
+            
+        $category = categories::findOrFail($validated['category_id']);
+    
+        tiket::create(array_merge($validated, [
+        'unit_price' => $category->price,
+        'total_price' => $category->price * $validated['quantity'],
+    ]));
+
+        tiket::where('id', $id)->update($validated);
+        return redirect()->route('tiket.index') -> with('success', 'Tiket berhasil diupdate!');
     }
 
     /**

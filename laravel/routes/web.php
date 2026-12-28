@@ -10,3 +10,4 @@ Route::get('/{id}/edit', [TiketController::class, 'edit'])->name('tiket.edit');
 Route::post('/', [TiketController::class, 'store'])->name('tiket.store');
 Route::put('/{id}', [TiketController::class, 'update'])->name('tiket.update');
 
+Route::delete('/{id}/delete', [TiketController::class, 'destroy'])->name('tiket.delete');

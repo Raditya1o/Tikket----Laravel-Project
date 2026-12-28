@@ -100,6 +100,8 @@ class TiketController extends Controller
      */
     public function destroy(string $id)
     {
-        //
+        $tiketDetail = tiket::findOrFail($id);
+        $tiketDetail->delete();
+        return redirect()->route('tiket.index')->with('success', 'Tiket berhasil dihapus!');
     }
 }
